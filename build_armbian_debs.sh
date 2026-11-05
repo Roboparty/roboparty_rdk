@@ -300,21 +300,28 @@ add_deb_depends hobot-dnn "hobot-boot, hobot-multimedia"
 add_deb_depends hobot-camera "hobot-boot, hobot-multimedia"
 add_deb_depends hobot-spdev "hobot-multimedia, hobot-camera, hobot-dnn, python3-pip"
 
-add_missing_section() {
-    local deb="$1" tmp
+add_missing_metadata() {
+    local deb="$1" tmp changed
     [[ -f "${deb}" ]] || return 0
-    [[ -z "$(dpkg-deb -f "${deb}" Section 2>/dev/null || true)" ]] || return 0
     tmp="$(mktemp -d)"
     dpkg-deb -R "${deb}" "${tmp}/pkg"
+    changed=0
     if ! grep -q '^Section:' "${tmp}/pkg/DEBIAN/control"; then
         sed -i '/^Package:/a Section: misc' "${tmp}/pkg/DEBIAN/control"
+        changed=1
     fi
-    dpkg-deb --build --root-owner-group "${tmp}/pkg" "${deb}" >/dev/null
+    if ! grep -q '^Priority:' "${tmp}/pkg/DEBIAN/control"; then
+        sed -i '/^Section:/a Priority: optional' "${tmp}/pkg/DEBIAN/control"
+        changed=1
+    fi
+    if [ "${changed}" -eq 1 ]; then
+        dpkg-deb --build --root-owner-group "${tmp}/pkg" "${deb}" >/dev/null
+    fi
     rm -rf "${tmp}"
 }
 
 for deb in "${ROOT}"/deploy/deb_pkgs/*.deb; do
-    add_missing_section "${deb}"
+    add_missing_metadata "${deb}"
 done
 
 mkdir -p "${ROOT}/ci-debs"
