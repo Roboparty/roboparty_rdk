@@ -300,6 +300,23 @@ add_deb_depends hobot-dnn "hobot-boot, hobot-multimedia"
 add_deb_depends hobot-camera "hobot-boot, hobot-multimedia"
 add_deb_depends hobot-spdev "hobot-multimedia, hobot-camera, hobot-dnn, python3-pip"
 
+add_missing_section() {
+    local deb="$1" tmp
+    [[ -f "${deb}" ]] || return 0
+    [[ -z "$(dpkg-deb -f "${deb}" Section 2>/dev/null || true)" ]] || return 0
+    tmp="$(mktemp -d)"
+    dpkg-deb -R "${deb}" "${tmp}/pkg"
+    if ! grep -q '^Section:' "${tmp}/pkg/DEBIAN/control"; then
+        sed -i '/^Package:/a Section: misc' "${tmp}/pkg/DEBIAN/control"
+    fi
+    dpkg-deb --build --root-owner-group "${tmp}/pkg" "${deb}" >/dev/null
+    rm -rf "${tmp}"
+}
+
+for deb in "${ROOT}"/deploy/deb_pkgs/*.deb; do
+    add_missing_section "${deb}"
+done
+
 mkdir -p "${ROOT}/ci-debs"
 rm -f "${ROOT}/ci-debs"/*.deb
 cp -v "${ROOT}"/deploy/deb_pkgs/*.deb "${ROOT}/ci-debs/"
