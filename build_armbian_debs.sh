@@ -14,6 +14,7 @@ SKIP_SETUP="${SKIP_SETUP:-no}"
 SKIP_REPO_SYNC="${SKIP_REPO_SYNC:-no}"
 REPO_BASE="${REPO_BASE:-ssh://git@github.com/D-Robotics}"
 SOURCE_REV="${SOURCE_REV:-ubuntu2404}"
+FAKE_HOBOT_BASE_VERSION="${FAKE_HOBOT_BASE_VERSION:-1.1.0-1}"
 
 export CROSS_COMPILE
 
@@ -256,7 +257,7 @@ build_fake_hobot_base() {
     size="$(du -sk "${tmp}/pkg" | awk '{print $1}')"
     cat > "${tmp}/pkg/DEBIAN/control" <<- EOF
 Package: fake-hobot-base
-Version: 9:3.1.0
+Version: ${FAKE_HOBOT_BASE_VERSION}
 Architecture: arm64
 Maintainer: wentywenty <2321901849@qq.com>
 Section: metapackages
@@ -270,7 +271,7 @@ Description: Unified fake base for Armbian noble
  Provides hobot-boot/hobot-dtb and the OpenSSL 1.1/libgpiod3/libteec
  compatibility libraries required by the D-Robotics prebuilt user space.
 EOF
-    out="${ROOT}/deploy/deb_pkgs/fake-hobot-base_3.1.0_arm64.deb"
+    out="${ROOT}/deploy/deb_pkgs/fake-hobot-base_${FAKE_HOBOT_BASE_VERSION}_arm64.deb"
     echo "[ci-debs] fake-hobot-base"
     dpkg-deb --build --root-owner-group "${tmp}/pkg" "${out}"
     rm -rf "${tmp}"
