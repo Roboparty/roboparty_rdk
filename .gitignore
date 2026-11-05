@@ -7,3 +7,9 @@ third_packages
 .repo/
 .deb_build_logs/
 .cache/
+ci-debs/
+.ci-git/
+.mk_debs_ci.sh
+__pycache__/
+*.pyc
+*.pyo

@@ -1,0 +1,79 @@
+name: Build RDK user-space debs
+
+# Builds only the RoboParty-selected hobot-* user-space packages.
+# Kernel/boot/DTB packages are excluded; Armbian provides those.
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: Space-separated package subset (empty uses the default list)
+        required: false
+        default: ""
+      skip_repo_sync:
+        description: Reuse the cached source tree and skip source git clones
+        type: boolean
+        default: false
+      sysroot_dir:
+        description: Optional sysroot override (empty uses the arm64 runner's /)
+        required: false
+        default: ""
+  push:
+    tags: ['v*']
+
+jobs:
+  debs:
+    name: RDK user-space debs
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    permissions:
+      contents: write
+    env:
+      DEFAULT_DEB_PKG_LIST: >-
+        hobot-miniboot hobot-io
+        hobot-multimedia hobot-multimedia-dev hobot-dnn
+        hobot-camera hobot-spdev hobot-wifi
+    concurrency:
+      group: rdk-debs-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Fix workspace permissions
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          clean: false
+          fetch-depth: 0
+
+      - name: Build user-space debs
+        env:
+          DEB_PKG_LIST: ${{ inputs.packages }}
+          SKIP_REPO_SYNC: ${{ inputs.skip_repo_sync && 'yes' || 'no' }}
+          SYSROOT_DIR: ${{ inputs.sysroot_dir || '/' }}
+          REPO_BASE: https://github.com/D-Robotics
+        run: |
+          PKGS="${DEB_PKG_LIST:-$DEFAULT_DEB_PKG_LIST}"
+          echo "Packages: ${PKGS}"
+          sudo -E env DEB_PKG_LIST="${PKGS}" SKIP_REPO_SYNC="${SKIP_REPO_SYNC:-no}" \
+            SYSROOT_DIR="${SYSROOT_DIR:-/}" REPO_BASE="${REPO_BASE}" ./build_armbian_debs.sh
+
+      - name: Collect debs
+        run: |
+          mkdir -p release-debs
+          cp -v ci-debs/*.deb release-debs/
+          ls -l release-debs
+
+      - name: Upload debs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rdk-debs
+          path: release-debs/
+          retention-days: 7
+
+      - name: Publish debs to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-debs/*.deb
+          fail_on_unmatched_files: true
