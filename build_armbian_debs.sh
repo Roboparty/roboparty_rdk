@@ -93,6 +93,8 @@ clone_for_pkg() {
         hobot-spdev)
             clone_repo x5-hobot-spdev source/hobot-spdev
             clone_repo x5-hobot-dnn source/hobot-dnn
+            # Upstream build.sh syncs vp_sensors from the samples tree.
+            clone_for_pkg hobot-multimedia-samples
             ;;
         hobot-wifi) clone_repo x5-hobot-wifi source/hobot-wifi ;;
         hobot-display) clone_repo x5-hobot-display source/hobot-display ;;
