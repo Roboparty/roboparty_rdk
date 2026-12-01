@@ -15,6 +15,7 @@ SKIP_REPO_SYNC="${SKIP_REPO_SYNC:-no}"
 REPO_BASE="${REPO_BASE:-ssh://git@github.com/D-Robotics}"
 SOURCE_REV="${SOURCE_REV:-ubuntu2404}"
 FAKE_HOBOT_BASE_VERSION="${FAKE_HOBOT_BASE_VERSION:-1.1.0-1}"
+ROBOPARTY_RDK_VERSION="${ROBOPARTY_RDK_VERSION:-1.0.0-1}"
 
 export CROSS_COMPILE
 
@@ -278,6 +279,33 @@ EOF
 }
 
 build_fake_hobot_base
+
+build_roboparty_rdk_meta() {
+    local tmp size out
+    tmp="$(mktemp -d)"
+    mkdir -p "${tmp}/pkg/DEBIAN"
+    size="$(du -sk "${tmp}/pkg" | awk '{print $1}')"
+    cat > "${tmp}/pkg/DEBIAN/control" <<- EOF
+Package: roboparty-rdk
+Version: ${ROBOPARTY_RDK_VERSION}
+Architecture: arm64
+Maintainer: wentywenty <2321901849@qq.com>
+Section: metapackages
+Priority: optional
+Depends: fake-hobot-base, hobot-io, hobot-multimedia, hobot-multimedia-dev, hobot-dnn, hobot-camera, hobot-spdev
+Installed-Size: ${size}
+Description: Metapackage for the RoboParty RDK X5 user-space stack
+ Installs the Armbian compatibility base (fake-hobot-base) together with
+ the vendor hobot-io/multimedia/dnn/camera/spdev user-space packages used
+ on the RoboParty RDK X5 images.
+EOF
+    out="${ROOT}/deploy/deb_pkgs/roboparty-rdk_${ROBOPARTY_RDK_VERSION}_arm64.deb"
+    echo "[ci-debs] roboparty-rdk"
+    dpkg-deb --build --root-owner-group "${tmp}/pkg" "${out}"
+    rm -rf "${tmp}"
+}
+
+build_roboparty_rdk_meta
 
 add_deb_depends() {
     local pkg="$1" deps="$2" deb
